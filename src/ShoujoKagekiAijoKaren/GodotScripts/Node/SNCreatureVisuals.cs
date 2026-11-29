@@ -9,6 +9,7 @@ public partial class SNCreatureVisuals : NCreatureVisuals
 {
     private const double IdleCycleSeconds = 4.4;
     private static readonly StringName IdlePhaseParameter = new("idle_phase");
+    private static readonly Vector2 CorpseRestPosition = new(-20f, -235f);
     private Sprite2D? _idleSprite;
     private ShaderMaterial? _idleMaterial;
     private double _idlePhase;
@@ -72,10 +73,23 @@ public partial class SNCreatureVisuals : NCreatureVisuals
         CancelKarenGuard();
         CancelKarenAttack();
         if (GetNodeOrNull<Sprite2D>("%Visuals") is not { } visuals) return;
-        if (CorpseTexture == null || !KarenVfxQuality.Enabled) return;
+        if (CorpseTexture == null) return;
 
         _deathTransitionTween?.Kill();
-        PrepareDeathOverlay(visuals);
+        var corpse = PrepareCorpseSprite(visuals);
+        if (!KarenVfxQuality.Enabled)
+        {
+            _deathTransitionTween = null;
+            visuals.Hide();
+            corpse.Position = CorpseRestPosition;
+            corpse.Modulate = Colors.White;
+            if (GodotObject.IsInstanceValid(_deathCurtain)) _deathCurtain!.Hide();
+            return;
+        }
+
+        PrepareDeathCurtain(visuals);
+        corpse.Position = new Vector2(-20f, -223f);
+        corpse.Modulate = new Color(1f, 1f, 1f, 0f);
 
         visuals.Material = null;
         visuals.Visible = true;
@@ -109,17 +123,14 @@ public partial class SNCreatureVisuals : NCreatureVisuals
                 .SetEase(Tween.EaseType.In);
         }
 
-        if (_corpseSprite != null)
-        {
-            _deathTransitionTween.TweenProperty(_corpseSprite, "modulate:a", 1f, 0.45f)
-                .SetDelay(0.32f)
-                .SetEase(Tween.EaseType.Out)
-                .SetTrans(Tween.TransitionType.Cubic);
-            _deathTransitionTween.TweenProperty(_corpseSprite, "position", new Vector2(-20f, -235f), 0.45f)
-                .SetDelay(0.32f)
-                .SetEase(Tween.EaseType.Out)
-                .SetTrans(Tween.TransitionType.Back);
-        }
+        _deathTransitionTween.TweenProperty(corpse, "modulate:a", 1f, 0.45f)
+            .SetDelay(0.32f)
+            .SetEase(Tween.EaseType.Out)
+            .SetTrans(Tween.TransitionType.Cubic);
+        _deathTransitionTween.TweenProperty(corpse, "position", CorpseRestPosition, 0.45f)
+            .SetDelay(0.32f)
+            .SetEase(Tween.EaseType.Out)
+            .SetTrans(Tween.TransitionType.Back);
     }
 
     public void ResetKarenDeathTransition()
@@ -154,31 +165,26 @@ public partial class SNCreatureVisuals : NCreatureVisuals
         }
     }
 
-    private void PrepareDeathOverlay(Sprite2D visuals)
+    private Sprite2D PrepareCorpseSprite(Sprite2D visuals)
     {
         if (_corpseSprite == null || !GodotObject.IsInstanceValid(_corpseSprite))
         {
             _corpseSprite = new Sprite2D
             {
                 Name = "KarenCorpse",
-                Texture = CorpseTexture,
                 Centered = true,
-                Position = new Vector2(-20f, -223f),
-                Scale = Vector2.One * 1.15f,
-                ZIndex = visuals.ZIndex + 1,
-                Modulate = new Color(1f, 1f, 1f, 0f)
+                ZIndex = visuals.ZIndex + 1
             };
             AddChild(_corpseSprite);
         }
-        else
-        {
-            _corpseSprite.Visible = true;
-            _corpseSprite.Texture = CorpseTexture;
-            _corpseSprite.Position = new Vector2(-20f, -223f);
-            _corpseSprite.Scale = Vector2.One * 1.15f;
-            _corpseSprite.Modulate = new Color(1f, 1f, 1f, 0f);
-        }
+        _corpseSprite.Texture = CorpseTexture;
+        _corpseSprite.Scale = Vector2.One * 1.15f;
+        _corpseSprite.Show();
+        return _corpseSprite;
+    }
 
+    private void PrepareDeathCurtain(Sprite2D visuals)
+    {
         if (_deathCurtain == null || !GodotObject.IsInstanceValid(_deathCurtain))
         {
             _deathCurtain = new ColorRect
