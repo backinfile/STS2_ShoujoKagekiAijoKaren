@@ -47,19 +47,21 @@ public sealed class KarenContinue02 : KarenBaseCardModel
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(4m + _upgradeCount);
-        _upgradeCount++;
+        DynamicVars.Damage.UpgradeValueBy(3m + CurrentUpgradeLevel);
+        _upgradeCount = CurrentUpgradeLevel;
     }
 
     protected override void AfterDowngraded()
     {
-        // 原生已将等级和数值清零。重放剩余升级，让等级、伤害和下次成长保持一致。
+        // 新版已重放剩余等级，只有旧版需要手动恢复。
+        if (CardUpgradeCompat.UsesNativePartialDowngrade) return;
+
         int remaining = _downgradeToBase ? 0 : Math.Max(0, _upgradeCount - 1);
         int shine = this.GetShineValue();
         _upgradeCount = 0;
         for (int i = 0; i < remaining; i++)
         {
-            UpgradeInternal();
+            CardUpgradeCompat.UpgradeInternal(this);
             FinalizeUpgradeInternal();
         }
         this.SetShineCurrent(shine);

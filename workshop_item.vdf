@@ -6,5 +6,5 @@
 	"previewfile"		"<preview-image>"
 	"visibility"		"0"
 	"title"		"Shoujo Kageki: Aijo Karen"
-	"changenote"		"Fixed some bugs."
+	"changenote"		"v1.0.5 — Fixed card upgrades, downgrades, and retained Strength on game v0.114.0."
 }
