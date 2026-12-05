@@ -2,7 +2,7 @@
   "title": null,
   "description": null,
   "visibility": "public",
-  "changeNote": "v1.0.5 — Fixed card upgrades, downgrades, and retained Strength on game v0.114.0.",
+  "changeNote": "v1.0.6 — Restored Karen's Yummy Cookie artwork and fixed her defeat portrait when visual effects are disabled.",
   "tags": [
     "Characters",
     "Cards",
