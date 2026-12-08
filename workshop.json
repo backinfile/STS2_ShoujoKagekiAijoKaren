@@ -2,7 +2,7 @@
   "title": null,
   "description": null,
   "visibility": "public",
-  "changeNote": "v1.0.6 — Restored Karen's Yummy Cookie artwork and fixed her defeat portrait when visual effects are disabled.",
+  "changeNote": "v1.0.7 — Next Stage+ now draws as a separate action after moving between piles.",
   "tags": [
     "Characters",
     "Cards",
