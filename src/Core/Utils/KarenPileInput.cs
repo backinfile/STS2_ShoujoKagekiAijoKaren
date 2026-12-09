@@ -15,7 +15,8 @@ internal sealed class KarenPileInput
     private readonly Action? _showHint, _hideHint;
     private readonly KarenTapGesture _gesture = new();
     private readonly Timer _holdTimer;
-    private readonly Window _window;
+    private readonly Callable _focusExited;
+    private Window? _window;
     private bool _hintVisible;
 
     public static void Bind(Control hitbox, Func<bool> canInteract, Func<bool> tap,
@@ -34,13 +35,37 @@ internal sealed class KarenPileInput
         _holdTimer.Timeout += OnLongPress;
         hitbox.GuiInput += OnInput;
         hitbox.MouseExited += OnMouseExited;
-        _window = hitbox.GetWindow();
-        _window.FocusExited += Cancel;
-        hitbox.TreeExiting += () =>
+        _focusExited = Callable.From(Cancel);
+        hitbox.TreeEntered += ConnectWindow;
+        hitbox.TreeExiting += OnTreeExiting;
+        if (hitbox.IsInsideTree()) ConnectWindow();
+    }
+
+    private void ConnectWindow()
+    {
+        var window = _hitbox.GetWindow();
+        if (_window == window) return;
+        DisconnectWindow();
+        if (GodotObject.IsInstanceValid(window)
+            && window.Connect(Window.SignalName.FocusExited, _focusExited) == Error.Ok)
+            _window = window;
+    }
+
+    private void OnTreeExiting()
+    {
+        try { Cancel(); }
+        finally { DisconnectWindow(); }
+    }
+
+    private void DisconnectWindow()
+    {
+        var window = _window;
+        _window = null;
+        if (GodotObject.IsInstanceValid(window)
+            && window.IsConnected(Window.SignalName.FocusExited, _focusExited))
         {
-            Cancel();
-            _window.FocusExited -= Cancel;
-        };
+            window.Disconnect(Window.SignalName.FocusExited, _focusExited);
+        }
     }
 
     private bool Inside(Vector2 point) => _hitbox.IsVisibleInTree() && _contains(point);
