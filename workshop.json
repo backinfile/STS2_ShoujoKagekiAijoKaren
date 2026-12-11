@@ -2,7 +2,7 @@
   "title": null,
   "description": null,
   "visibility": "public",
-  "changeNote": "v1.0.8 — Restored window focus handling when the Promise Pile hitbox re-enters the scene tree.",
+  "changeNote": "v1.1.0 — Added a package for the v0.115.0 native mod loader and restored Promise Pile focus handling.",
   "tags": [
     "Characters",
     "Cards",
