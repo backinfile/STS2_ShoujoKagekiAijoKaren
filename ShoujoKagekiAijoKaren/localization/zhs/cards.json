@@ -296,7 +296,7 @@
   "KAREN_NO_HESITATE_HAND_OPTION.description": "从手牌中选择{Cards:diff()}张牌放入[gold]约定牌堆[/gold]。",
 
   "KAREN_NEXT_STAGE.title": "下一个舞台",
-  "KAREN_NEXT_STAGE.description": "{IfUpgraded:show:此牌在牌堆之间移动时|此牌在被放入或离开[gold]约定牌堆[/gold]时}，{IfUpgraded:show:在当前行动结束后|}抽{Cards:diff()}张牌。",
+  "KAREN_NEXT_STAGE.description": "{IfUpgraded:show:此牌在牌堆之间移动时|此牌在被放入或离开[gold]约定牌堆[/gold]时}，抽{Cards:diff()}张牌。",
 
   "KAREN_RUN.title": "行动",
   "KAREN_RUN.description": "抽{Cards:diff()}张牌。\n打出后进入[gold]约定牌堆[/gold]。",

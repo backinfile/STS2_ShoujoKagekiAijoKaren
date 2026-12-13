@@ -296,7 +296,7 @@
   "KAREN_NO_HESITATE_HAND_OPTION.description": "Choose {Cards:diff()} {Cards:plural:card|cards} from your hand and put them into the [gold]Promise Pile[/gold].",
 
   "KAREN_NEXT_STAGE.title": "Next Stage",
-  "KAREN_NEXT_STAGE.description": "{IfUpgraded:show:Whenever this card moves between piles|Whenever this card is put into or leaves the [gold]Promise Pile[/gold]}, draw {Cards:diff()} {Cards:plural:card|cards}{IfUpgraded:show: after the current action|}.",
+  "KAREN_NEXT_STAGE.description": "{IfUpgraded:show:Whenever this card moves between piles|Whenever this card is put into or leaves the [gold]Promise Pile[/gold]}, draw {Cards:diff()} {Cards:plural:card|cards}.",
 
   "KAREN_RUN.title": "Take Action",
   "KAREN_RUN.description": "Draw {Cards:diff()} {Cards:plural:card|cards}.\nAfter it is played, this card enters the [gold]Promise Pile[/gold].",

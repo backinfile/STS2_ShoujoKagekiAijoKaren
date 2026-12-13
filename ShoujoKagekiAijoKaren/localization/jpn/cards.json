@@ -199,7 +199,7 @@
   "KAREN_NO_HESITATE_HAND_OPTION.title": "手札",
   "KAREN_NO_HESITATE_HAND_OPTION.description": "手札からカードを{Cards:diff()}枚選び、[gold]約束の山札[/gold]に置く。",
   "KAREN_NEXT_STAGE.title": "次の舞台",
-  "KAREN_NEXT_STAGE.description": "{IfUpgraded:show:このカードがカード置き場の間を移動するたび|このカードが[gold]約束の山札[/gold]に置かれるか、そこから離れるたび}、{IfUpgraded:show:現在のアクションの終了後に|}カードを{Cards:diff()}枚引く。",
+  "KAREN_NEXT_STAGE.description": "{IfUpgraded:show:このカードがカード置き場の間を移動するたび|このカードが[gold]約束の山札[/gold]に置かれるか、そこから離れるたび}、カードを{Cards:diff()}枚引く。",
   "KAREN_RUN.title": "行動",
   "KAREN_RUN.description": "カードを{Cards:diff()}枚引く。\nプレイ後、[gold]約束の山札[/gold]に置く。",
   "KAREN_VOID.title": "世界で一番空っぽな人",
