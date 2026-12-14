@@ -25,6 +25,7 @@ public sealed class KarenArrogant : KarenBaseCardModel
         new PowerVar<VulnerablePower>(2m)
     ];
     public override bool CanBeGeneratedInCombat => false;
+    protected override bool ShouldGlowGoldInternal => KarenVfxQuality.Enabled;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

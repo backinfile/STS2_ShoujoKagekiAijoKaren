@@ -213,7 +213,7 @@ public partial class NKarenArrogantVfx : Node2D
 
     }
 
-    private static void Soft(Node2D node, Vector2 center, Vector2 size, Color color, float alpha)
+    internal static void Soft(Node2D node, Vector2 center, Vector2 size, Color color, float alpha)
     {
         if (alpha <= 0 || _soft == null) return;
         node.DrawTextureRect(_soft, new Rect2(center - size * .5f, size), false, new Color(color, Mathf.Clamp(alpha, 0, 1)));

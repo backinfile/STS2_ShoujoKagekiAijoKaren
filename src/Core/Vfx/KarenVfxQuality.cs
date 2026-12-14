@@ -3,7 +3,9 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using ShoujoKagekiAijoKaren.Core;
+using ShoujoKagekiAijoKaren.src.Core.Models.Cards.relic;
 using ShoujoKagekiAijoKaren.src.Core.ShineSystem;
 
 namespace ShoujoKagekiAijoKaren.src.Core.Vfx;
@@ -34,6 +36,8 @@ internal static class KarenVfxQuality
         foreach (var item in Walk(tree.Root))
         {
             if (item is SNEnergyCounter energy) energy.RefreshEffectQuality();
+            // The native hand outline caches the gold highlight until the next card update.
+            if (item is NHandCardHolder { CardModel: KarenArrogant } holder) holder.UpdateCard();
             if (item is SNCreatureVisuals actor) actor.RefreshEffectQuality();
             if (item is SNParticlesContainer particles) particles.RefreshEffectQuality();
         }

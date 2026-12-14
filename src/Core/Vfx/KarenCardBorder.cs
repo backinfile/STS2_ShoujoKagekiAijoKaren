@@ -18,6 +18,7 @@ internal sealed class KarenCardBorder(NCard card)
     private Vector2 _previousSize, _previousOffset;
     public Vector2[] Outline => _outline;
     public Vector2 TopCenter { get; private set; }
+    public Vector2 FrameSize { get; private set; }
     private float Length => _distance.Length == 0 ? 0 : _distance[^1];
 
     internal static void Prepare(NCard card)
@@ -58,6 +59,7 @@ internal sealed class KarenCardBorder(NCard card)
         _previousSize = size;
         _previousOffset = offset;
         TopCenter = transform * (offset + new Vector2(size.X * .5f, 0));
+        FrameSize = size * new Vector2(transform.X.Length(), transform.Y.Length());
         for (int i = 0; i < contour.Length; i++)
         {
             _outline[i] = transform * (offset + contour[i] * size);
