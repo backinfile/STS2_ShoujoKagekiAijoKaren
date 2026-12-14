@@ -22,6 +22,17 @@ internal static class KarenArrogantHandPatch
 
         // The holder owns the light. The pooled card never carries it to another pile.
         var light = __instance.GetNodeOrNull<NKarenArrogantHandVfx>(nameof(NKarenArrogantHandVfx));
+        if (!KarenVfxQuality.Enabled)
+        {
+            if (light != null)
+            {
+                // A same-frame re-enable must not reuse a node queued for deletion.
+                __instance.RemoveChild(light);
+                light.QueueFree();
+            }
+            return;
+        }
+
         if (light == null)
         {
             light = new NKarenArrogantHandVfx(__instance, card) { Name = nameof(NKarenArrogantHandVfx) };
