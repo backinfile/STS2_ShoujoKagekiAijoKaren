@@ -6,5 +6,5 @@
 	"previewfile"		"<preview-image>"
 	"visibility"		"0"
 	"title"		"Shoujo Kageki: Aijo Karen"
-	"changenote"		"v1.0.7 — Next Stage+ now draws as a separate action after moving between piles."
+	"changenote"		"v1.2.1 — Added new visual effects for Pride, restored the original wording of Next Stage+, and updated the bundled Core to 2.2.1 to fix a startup conflict with other mods."
 }

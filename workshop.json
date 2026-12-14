@@ -2,7 +2,7 @@
   "title": null,
   "description": null,
   "visibility": "public",
-  "changeNote": "v1.2.0 — Added game-loaded packages for both the public and public-beta game branches.",
+  "changeNote": "v1.2.1 — Added new visual effects for Pride, restored the original wording of Next Stage+, and updated the bundled Core to 2.2.1 to fix a startup conflict with other mods.",
   "tags": [
     "Characters",
     "Cards",
