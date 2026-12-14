@@ -15,17 +15,20 @@ $manifest = Get-Content -LiteralPath (Join-Path $project "$modId.json") -Raw -En
 $minimumCoreVersion = ($manifest.dependencies | Where-Object { $_.id -eq 'ShoujoKagekiCore' }).min_version
 $core = Get-CorePackage $CorePackage $minimumCoreVersion
 $manifestLoading = [bool]$core.Bundle.manifestLoading
+$publicWorkshop = $core.Bundle.workshopBranch -eq 'public'
 if ($manifestLoading -and $Target -ne 'Desktop') { throw 'Select a compatibility Core package for Android.' }
-if (-not $BetaGameDir) { $BetaGameDir = Join-Path $project 'artifacts/dev-game/beta/game' }
-$BetaGameDir = [IO.Path]::GetFullPath($BetaGameDir)
-$betaRelease = Join-Path $BetaGameDir 'release_info.json'
-if (-not (Test-Path -LiteralPath $betaRelease)) { throw 'Set -BetaGameDir or SHOUJO_BETA_GAME to the supported beta game.' }
-$actualBeta = (Get-Content -LiteralPath $betaRelease -Raw -Encoding UTF8 | ConvertFrom-Json).version.TrimStart('v')
-if ($actualBeta -ne $core.Bundle.targets.beta.minimumGameVersion.TrimStart('v')) { throw 'Beta game does not match the selected Core package.' }
+if (-not $publicWorkshop) {
+    if (-not $BetaGameDir) { $BetaGameDir = Join-Path $project 'artifacts/dev-game/beta/game' }
+    $BetaGameDir = [IO.Path]::GetFullPath($BetaGameDir)
+    $betaRelease = Join-Path $BetaGameDir 'release_info.json'
+    if (-not (Test-Path -LiteralPath $betaRelease)) { throw 'Set -BetaGameDir or SHOUJO_BETA_GAME to the supported beta game.' }
+    $actualBeta = (Get-Content -LiteralPath $betaRelease -Raw -Encoding UTF8 | ConvertFrom-Json).version.TrimStart('v')
+    if ($actualBeta -ne $core.Bundle.targets.beta.minimumGameVersion.TrimStart('v')) { throw 'Beta game does not match the selected Core package.' }
+}
 if ($StableGameDir) { $StableGameDir = [IO.Path]::GetFullPath($StableGameDir) }
 $variants = [ordered]@{}
 if (-not $manifestLoading) { $variants.Add('Stable', $StableGameDir) }
-if (-not $manifestLoading -and $Target -eq 'Desktop') {
+if ($publicWorkshop -or (-not $manifestLoading -and $Target -eq 'Desktop')) {
     if (-not $core.Bundle.targets.main) { throw 'The desktop package requires Core with a Main runtime.' }
     if (-not $MainGameDir) { $MainGameDir = Join-Path $project 'artifacts/dev-game/main/game' }
     $MainGameDir = [IO.Path]::GetFullPath($MainGameDir)
@@ -33,12 +36,13 @@ if (-not $manifestLoading -and $Target -eq 'Desktop') {
     if (-not (Test-Path -LiteralPath $mainRelease)) { throw 'Set -MainGameDir or SHOUJO_MAIN_GAME to the v0.111.1 game.' }
     $actualMain = (Get-Content -LiteralPath $mainRelease -Raw -Encoding UTF8 | ConvertFrom-Json).version.TrimStart('v')
     if ($actualMain -ne '0.111.1') { throw "Main reference game is v$actualMain; expected v0.111.1." }
-    $variants.Add('Main', $MainGameDir)
+    if (-not $manifestLoading) { $variants.Add('Main', $MainGameDir) }
 }
 if (-not $manifestLoading) { $variants.Add('Beta', $BetaGameDir) }
 
 $artifactRoot = [IO.Path]::GetFullPath((Join-Path $project 'artifacts'))
-$packageRoot = if ($manifestLoading) { Join-Path $artifactRoot 'manifest-loading' }
+$packageRoot = if ($publicWorkshop) { Join-Path $artifactRoot 'workshop-public' }
+    elseif ($manifestLoading) { Join-Path $artifactRoot 'manifest-loading' }
     elseif ($Target -eq 'Android') { Join-Path $artifactRoot 'android' } else { $artifactRoot }
 $exportPreset = if ($Target -eq 'Android') { 'Android Mod Resources' } else { 'Windows Desktop' }
 $modDir = [IO.Path]::GetFullPath((Join-Path $packageRoot $modId))
@@ -68,12 +72,13 @@ function Build-OrThrow([string]$projectPath, [string]$configuration, [string[]]$
 }
 
 $modProject = Join-Path $project ($modId + '.csproj')
-$exportGame = if ($manifestLoading) { $BetaGameDir } else { $StableGameDir }
-$exportApi = if ($manifestLoading) { 'beta' } else { 'stable' }
+$exportGame = if ($publicWorkshop) { $MainGameDir } elseif ($manifestLoading) { $BetaGameDir } else { $StableGameDir }
+$exportApi = if ($publicWorkshop) { 'main' } elseif ($manifestLoading) { 'beta' } else { 'stable' }
 $referenceMode = if ($exportGame) { 'local' } else { 'package' }
 $commonArgs = @("-p:Sts2ReferenceMode=$referenceMode", "-p:CoreApiPath=$($core.ApiPath)")
 if ($exportGame) { $commonArgs += "-p:Sts2GameDir=$exportGame" }
 $commonArgs += if ($Target -eq 'Android') { '-p:KarenAndroidBuild=true' } else { '-p:KarenAndroidBuild=false' }
+if ($manifestLoading) { $commonArgs += '-p:KarenWorkshopBuild=true' }
 $godotOutput = Join-Path $project '.godot/mono/temp/bin/ExportRelease'
 
 # Build the original project identity first so Godot can export the shared assets.
@@ -84,9 +89,11 @@ $previousGameDir = $env:Sts2GameDir
 $previousApi = $env:Sts2Api
 $previousAndroidBuild = $env:KarenAndroidBuild
 $previousCoreApi = $env:CoreApiPath
+$previousWorkshopBuild = $env:KarenWorkshopBuild
 try {
     # Godot invokes dotnet publish during export; use the same game reference as the preceding build.
     $env:CoreApiPath = $core.ApiPath
+    $env:KarenWorkshopBuild = if ($manifestLoading) { 'true' } else { 'false' }
     $env:Sts2ReferenceMode = $referenceMode
     if ($exportGame) { $env:Sts2GameDir = $exportGame }
     $env:Sts2Api = $exportApi
@@ -100,6 +107,7 @@ finally {
     $env:Sts2Api = $previousApi
     $env:KarenAndroidBuild = $previousAndroidBuild
     $env:CoreApiPath = $previousCoreApi
+    $env:KarenWorkshopBuild = $previousWorkshopBuild
     Pop-Location
 }
 
@@ -147,25 +155,8 @@ foreach ($required in (@("$modId.dll", "$modId.pck", "$modId.json") + $variantFi
         throw "Incomplete package: $required"
     }
 }
-$targetLabel = if ($manifestLoading) { "Beta v$actualBeta" } else { $variants.Keys -join ', ' }
+$targetLabel = if ($publicWorkshop) { "Public v$actualMain" } elseif ($manifestLoading) { "Beta v$actualBeta" } else { $variants.Keys -join ', ' }
 Write-Host "$Target package ($targetLabel): $modDir"
 
 Preserve-LegacyCoreBuild $packageRoot $artifactRoot
 Copy-CoreRolePackage $core $modDir $packageRoot $modId
-if ($Target -eq 'Desktop') {
-    $workshopRoot = if ($manifestLoading) { Join-Path $packageRoot 'workshop' } else { Join-Path $artifactRoot 'workshop' }
-    Preserve-LegacyCoreBuild $workshopRoot $artifactRoot
-    New-Item -ItemType Directory -Force -Path $workshopRoot | Out-Null
-    foreach ($name in @($modId, 'ShoujoKagekiCore')) {
-        $destination = [IO.Path]::GetFullPath((Join-Path $workshopRoot $name))
-        if (-not $destination.StartsWith($workshopRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-            throw 'Unsafe workshop package path.'
-        }
-        if (Test-Path -LiteralPath $destination) { Remove-Item -LiteralPath $destination -Recurse -Force }
-        Copy-Item -LiteralPath (Join-Path $packageRoot $name) -Destination $destination -Recurse
-    }
-    $vdf = Get-Content -LiteralPath (Join-Path $project 'workshop_item.vdf') -Raw -Encoding UTF8
-    $vdf = $vdf.Replace('<workshop-content>', $workshopRoot.Replace('\', '\\'))
-    $vdf = $vdf.Replace('<preview-image>', (Join-Path $project 'workshop_preview.jpg').Replace('\', '\\'))
-    [IO.File]::WriteAllText((Join-Path $packageRoot 'workshop_item.vdf'), $vdf, [Text.UTF8Encoding]::new($false))
-}

@@ -13,6 +13,10 @@
     <CoreApiPath Condition="'$(CoreApiPath)' == ''">$(MSBuildProjectDirectory)/vendor/core-sdk/api/ShoujoKagekiCore.Api.V1.dll</CoreApiPath>
     <Sts2DataDir Condition="'$(Sts2DataDir)' == ''">$(Sts2GameDir)\data_sts2_windows_x86_64</Sts2DataDir>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(KarenWorkshopBuild)' == 'true'">
+    <!-- The game owns native initialization for Mod assemblies. -->
+    <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="src\**\*.cs" Exclude="src\**\bin\**;src\**\obj\**" />
     <EmbeddedResource Remove="audio\**" />
