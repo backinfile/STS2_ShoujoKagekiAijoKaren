@@ -130,11 +130,15 @@ public static class PromisePileManager
     internal static async Task<CardModel[]> SelectCards(PlayerChoiceContext context, Player player, CardPile pile,
         int count, LocString prompt, AbstractModel? source = null, bool optional = false)
     {
-        return (await CardPicking.Pick(context, player, pile.Cards, new CardPickRequest
+        var request = new CardPickRequest
         {
             Prompt = prompt, Minimum = optional ? 0 : System.Math.Max(0, count),
             Maximum = System.Math.Max(0, count), Source = source
-        })).ToArray();
+        };
+        var selected = pile.Type == PileType.Hand
+            ? await CardPicking.PickFromHand(context, player, request)
+            : await CardPicking.Pick(context, player, pile.Cards, request);
+        return selected.ToArray();
     }
     public static async Task<IReadOnlyList<CardModel>> AddFromPileAsync(PlayerChoiceContext context, Player player,
         PileType pileType, int count, LocString prompt, AbstractModel? source = null, bool optional = false)
