@@ -4,16 +4,20 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using ShoujoKagekiAijoKaren.src.Core.Commands;
 using ShoujoKagekiAijoKaren.src.Core.Models.Cards;
@@ -79,10 +83,52 @@ public sealed class KarenSunlight : KarenBaseCardModel
         }
         var option = ShoujoKageki.Core.V1.CardCopies.Preview(this, ShoujoKageki.Core.V1.CardCopyPurpose.Reacquire);
         option.ResetEnchantmentStatus();
-        var selected = await ShoujoKageki.Core.V1.CardSelection.Choose(ctx, [option], Owner, canSkip: true);
+        var selected = await ChooseRecovery(ctx, option);
         if (selected == null) return;
         var acquired = await ShoujoKageki.Core.V1.CardCopies.Acquire(this, Owner, addToHand: true);
         CardCmd.PreviewCardPileAdd(acquired, 1.2f, CardPreviewStyle.MessyLayout);
+    }
+
+    private async Task<CardModel?> ChooseRecovery(PlayerChoiceContext context, CardModel option)
+    {
+        var player = Owner;
+        // A teammate's victory cancels paused plays, including ones ready to resume.
+        var multiplayer = player.RunState.Players.Count > 1;
+        var choice = multiplayer ? new BlockingPlayerChoiceContext() : context;
+        Task<CardModel?> Choose() => ShoujoKageki.Core.V1.CardSelection.Choose(choice, [option], player, canSkip: true);
+
+        var run = RunManager.Instance;
+        if (!multiplayer || LocalContext.IsMe(player) || run.NetService.Type == NetGameType.Replay || run.RunLobby is not { } lobby)
+            return await Choose();
+
+        // The native chooser reserves one ID synchronously before waiting for the remote player.
+        var sync = run.PlayerChoiceSynchronizer;
+        var slot = player.RunState.GetPlayerSlotIndex(player);
+        var id = sync.ChoiceIds.ElementAtOrDefault(slot);
+        var pending = Choose();
+        if (pending.IsCompleted || sync.ChoiceIds.ElementAtOrDefault(slot) != id + 1)
+            return await pending;
+
+        void OnDisconnected(ulong netId)
+        {
+            // The host forwards choices before broadcasting the departure. Resolve only this
+            // unanswered optional choice locally on each peer, without sending a second message.
+            if (netId == player.NetId && !pending.IsCompleted)
+                sync.ReceiveReplayChoice(player, id, PlayerChoiceResult.FromIndex(-1).ToNetData());
+        }
+
+        lobby.RemotePlayerDisconnected += OnDisconnected;
+        try
+        {
+#if STS2_111_OR_LATER
+            var connected = lobby.PlayerIds;
+#else
+            var connected = lobby.ConnectedPlayerIds;
+#endif
+            if (!connected.Contains(player.NetId)) OnDisconnected(player.NetId);
+            return await pending;
+        }
+        finally { lobby.RemotePlayerDisconnected -= OnDisconnected; }
     }
 
     private bool HasRewardScreenAfterCombat()
